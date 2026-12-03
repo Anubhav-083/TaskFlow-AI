@@ -55,6 +55,6 @@ export async function updateName(form: FormData) {
  const {error} = await db.auth.updateUser({data: {display_name: name}});
  if (error) redirect("/dashboard/profile?message=save");
  revalidatePath("/dashboard");
- redirect("/dashboard");
+ redirect("/dashboard?message=name-updated");
 }
 

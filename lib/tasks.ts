@@ -9,6 +9,7 @@ export type Task = {
   status: typeof statuses[number];
   priority: typeof priorities[number];
   deadline: string | null;
+  completed_at?: string | null;
 };
 
 export function validId(value: unknown): value is string {

@@ -9,7 +9,7 @@ export function attentionGroups(tasks:Task[], today:string) {
   const overdue = dated.filter(t=>t.deadline<today);
   const dueToday = dated.filter(t=>t.deadline===today);
   const upcoming = dated.filter(t=>t.deadline>today).sort((a,b)=>a.deadline.localeCompare(b.deadline));
-  return {overdue,dueToday,next:upcoming[0]};
+  return {overdue,dueToday,upcoming,next:upcoming[0]};
 }
 
 export function localDate(date:Date) {

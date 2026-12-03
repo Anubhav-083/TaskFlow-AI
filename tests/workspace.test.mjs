@@ -41,6 +41,7 @@ test("migrations preserve old records and enforce owner-only project and task CR
     const task=(await query("insert into tasks(project_id,title) values ($1,'Draft') returning id",[project])).rows[0].id;
     await db.exec("reset role");
     await migrate("002_workspace_crud.sql");
+    await migrate("003_task_completion_time.sql");
     await db.exec("set role authenticated");
     assert.equal((await query("select description from tasks where id=$1",[task])).rows[0].description,"");
     await query("update projects set name=$1 where id=$2",["Renamed",project]);
@@ -49,6 +50,15 @@ test("migrations preserve old records and enforce owner-only project and task CR
     assert.deepEqual((await query("select title,description,priority,deadline::text,status from tasks where id=$1",[task])).rows[0],
       {title:"Ship",description:"Review checklist",priority:"High",deadline:"2027-02-15",status:"Completed"});
     assert.equal((await query("select name from projects where id=$1",[project])).rows[0].name,"Renamed");
+    const timestamp = async () => (await query("select completed_at::text as stamp from tasks where id=$1",[task])).rows[0].stamp;
+    const completedAt=await timestamp();
+    assert.ok(completedAt);
+    await query("update tasks set priority='Medium' where id=$1",[task]);
+    assert.equal(await timestamp(),completedAt);
+    await query("update tasks set status='In Progress' where id=$1",[task]);
+    assert.equal(await timestamp(),null);
+    await query("update tasks set status='Completed' where id=$1",[task]);
+    assert.ok(await timestamp());
     await login(other);
     assert.equal((await query("select id from tasks")).rows.length,0);
     assert.equal((await query("select id from projects")).rows.length,0);

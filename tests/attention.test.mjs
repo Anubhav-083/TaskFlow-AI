@@ -14,6 +14,6 @@ test("attention uses unfinished dated tasks and prioritizes urgent work",()=>{
 test("the fallback is the nearest future date; an empty workspace has no next task",()=>{
  const tasks=["2026-12-15","2026-12-04"].map(deadline=>({deadline,title:deadline,status:"In Progress",priority:"Low"}));
  assert.equal(attentionGroups(tasks,"2026-12-02").next.deadline,"2026-12-04");
- assert.deepEqual(attentionGroups([],"2026-12-02"),{overdue:[],dueToday:[],next:undefined});
+ assert.deepEqual(attentionGroups([],"2026-12-02"),{overdue:[],dueToday:[],upcoming:[],next:undefined});
  assert.equal(localDate(new Date(2026,11,2,0,1)),"2026-12-02");
 });

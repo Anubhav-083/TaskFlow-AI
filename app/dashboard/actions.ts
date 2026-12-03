@@ -1,7 +1,7 @@
 "use server";
 import {revalidatePath} from "next/cache";
 import {workspace} from "@/lib/supabase";
-import {taskFields, validId} from "@/lib/tasks";
+import {taskFields, validId,statuses,type Task} from "@/lib/tasks";
 
 const unavailable = "This item is no longer available. Close the editor and refresh your workspace.";
 
@@ -10,7 +10,7 @@ function finish(result: {data: unknown; error: {code: string} | null}) {
   if (result.error?.code === "42501") return "Access denied. Check your account and database permissions.";
   if (result.error) return "The database could not confirm this change. Refresh before retrying.";
   if (!result.data) return unavailable;
-  revalidatePath("/dashboard");
+  revalidatePath("/dashboard","layout");
 }
 
 export async function saveProject(form: FormData) {
@@ -48,8 +48,8 @@ export async function deleteItem(kind: "project" | "task", id: string) {
     : db.from("tasks").delete().eq("id",id);
   return finish(await query.select("id").single());
 }
-export async function completeTask(id:string) {
+export async function completeTask(id:string,status:Task["status"]="Completed") {
   const {db}=await workspace();
-  if (!validId(id)) return unavailable;
-  return finish(await db.from("tasks").update({status:"Completed"}).eq("id",id).select("id").single());
+  if (!validId(id) || !statuses.includes(status)) return unavailable;
+  return finish(await db.from("tasks").update({status}).eq("id",id).select("id").single());
 }

@@ -44,3 +44,6 @@ npm start
 With a configured project, sign up, confirm your email, create a project and task, change its status, and refresh to check persistence and summary counts. Log out and revisit the dashboard to check the login redirect. Sign in as another user to verify the new account begins with an empty workspace.
 
 The repository contains application code and a migration. Provisioning Supabase, applying the migration, and supplying real credentials are separate setup steps.
+### Weekly completion chart
+
+Run [003_task_completion_time.sql](supabase/migrations/003_task_completion_time.sql) after migration 002 to record completion times. The chart counts currently completed tasks by their last completion date. Earlier completions have no known timestamp and are excluded. Reopening a task clears its completion date. AI planning is shown as planned on the landing page.
