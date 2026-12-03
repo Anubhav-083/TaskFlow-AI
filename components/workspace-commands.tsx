@@ -29,8 +29,8 @@ export function WorkspaceCommands({navigation, actions, newTask, search}: Props)
     requestAnimationFrame(action.run);
   }
   return <>
-    <button className="commands-trigger" aria-label="Open commands" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" onClick={() => setOpen(true)}>
-      <Search size={16} aria-hidden="true"/><span>Commands</span>
+    <button type="button" className="commands-trigger" title="Commands" aria-label="Open commands" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" onClick={() => setOpen(true)}>
+      <Search size={17} aria-hidden="true"/>
     </button>
     {open && <Dialog title="Workspace commands" onDismiss={() => setOpen(false)}>
       <Command label="Workspace commands" loop>
