@@ -46,16 +46,43 @@ test("badge text meets AA contrast in both token palettes",async()=>{
   }
 });
 
-test("drawer navigation stays legible on default and selected backgrounds", async () => {
+test("workspace navigation text and focus stay legible on the glass pills", async () => {
   const css = await readFile(new URL("../app/workspace.css",import.meta.url),"utf8");
   const tokens = await readFile(new URL("../app/design-system.css",import.meta.url),"utf8");
-  const colors = [
-    tokens.match(/--ui-navy:#([a-f0-9]{6})/)[1],
-    css.match(/\.nav-drawer nav \[aria-current\] \{ background:#([a-f0-9]{6})/)[1],
-  ];
-  const ring = css.match(/\.nav-drawer :focus-visible \{ outline:3px solid #([a-f0-9]{6})/)[1];
-  for (const background of colors) {
-    assert.ok(1.05 / (luminance(background) + 0.05) >= 4.5);
-    assert.ok((luminance(ring) + 0.05) / (luminance(background) + 0.05) >= 3);
+  assert.match(css,/\.workspace-nav-indicator \{[^}]*background:var\(--ui-primary-soft\)/);
+  assert.match(css,/\.mobile-menu-rows a\[aria-current\] \{ background:var\(--ui-primary-soft\)/);
+  const palettes = [tokens.split(":root:not(")[0],tokens.split(".dark {")[1].split("}")[0]];
+  const contrast = (a,b) => {
+    const [low,high] = [luminance(a),luminance(b)].sort((x,y)=>x-y);
+    return (high + 0.05) / (low + 0.05);
+  };
+  function overlay(background,rgba) {
+    const [red,green,blue,alpha] = rgba.match(/[\d.]+/g).map(Number);
+    return background.match(/../g).map((channel,index) => {
+      const value = Number.parseInt(channel,16) * (1 - alpha) + [red,green,blue][index] * alpha;
+      return Math.round(value).toString(16).padStart(2,"0");
+    }).join("");
+  }
+  for (const palette of palettes) {
+    const value = key => palette.match(new RegExp("--ui-"+key+":([^;]+)"))[1];
+    const canvas = value("canvas").slice(1);
+    const raised = value("surface-raised");
+    const defaultText = value("muted").slice(1);
+    const activeText = value("text").slice(1);
+    const ring = value("focus").slice(1);
+    for (const glow of ["aurora-violet","aurora-cyan"]) {
+      const backdrop = overlay(canvas,value(glow));
+      const backgrounds = [
+        overlay(overlay(backdrop,value("header-glass")),value("nav-glass")),
+        overlay(overlay(backdrop,raised),value("nav-glass")),
+        overlay(backdrop,raised),
+      ];
+      for (const background of backgrounds) {
+        const active = overlay(background,value("primary-soft"));
+        assert.ok(contrast(defaultText,background) >= 4.5);
+        assert.ok(contrast(activeText,active) >= 4.5);
+        assert.ok(contrast(ring,background) >= 3);
+      }
+    }
   }
 });

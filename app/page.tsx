@@ -1,30 +1,120 @@
-import {buttonClass} from "@/components/ui/primitives";
-import {StatusBadge} from "@/components/ui/primitives";
+import {Brand} from "@/components/brand";
+import {LandingHeader, LandingMotion, LandingTilt} from "@/components/landing-motion";
+import {ProjectProgressRing} from "@/components/project-progress-ring";
+import {buttonClass, Card, StatusBadge} from "@/components/ui/primitives";
+import {ChartNoAxesColumn, ChevronDown, FolderOpen, LayoutGrid, Sparkles} from "lucide-react";
 import Link from "next/link";
-import {  CircleDashed, CircleCheck, CircleDot, LayoutGrid, SquareCheckBig } from "lucide-react";
-import { Brand } from "@/components/brand";
+
+const features = [
+  {title: "Project tracking", Icon: FolderOpen, detail: "Follow completed work and upcoming deadlines for each project."},
+  {title: "Flexible task views", Icon: LayoutGrid, detail: "Sort your list or move tasks across a Kanban board."},
+  {title: "Weekly progress", Icon: ChartNoAxesColumn, detail: "See how much you finished over the last seven days."},
+];
 
 const stages = [
-  {name:"Todo", icon:CircleDashed, art:"contours", detail:"Capture the task, choose its priority, and set a due date."},
-  {name:"In Progress", icon:CircleDot, art:"tiles", detail:"Keep active work in view with project, status, and priority filters."},
-  {name:"Completed", icon:CircleCheck, art:"orbits", detail:"Mark work complete to update your project progress."}
+  {name: "Todo", detail: "Capture the task, choose its priority, and set a due date."},
+  {name: "In Progress", detail: "Keep active work in view with project, status, and priority filters."},
+  {name: "Completed", detail: "Mark work complete to update your project progress."},
 ] as const;
-function Art({kind}:{kind:string}) {
-  return <div aria-hidden="true" className={"art "+kind}>{Array.from({length:kind==="tiles"?28:16},(_,i)=><i key={i} style={{"--i":i} as React.CSSProperties}/>)}</div>;
+
+const questions = [
+  {
+    question: "Can I try Taskly AI without an account?",
+    answer: "Yes. The public preview lets you explore an empty workspace. Create an account to save projects and tasks.",
+  },
+  {
+    question: "Can I switch between a table and a Kanban board?",
+    answer: "Yes. Open Tasks and choose Table or Kanban. Search and filters apply in both views.",
+  },
+  {
+    question: "Is AI planning available now?",
+    answer: "AI planning is a planned feature. Today you can create and organize projects and tasks yourself.",
+  },
+];
+
+function HeroDemo() {
+  return <LandingTilt>
+    <Card className="landing-demo" aria-label="Example workspace">
+      <div className="landing-demo-heading">
+        <ProjectProgressRing value={33} label="Example Web Development project completion"/>
+        <div><h2>Web Development</h2><p>1 of 3 tasks completed</p></div>
+      </div>
+      <ul className="landing-demo-tasks" aria-label="Example tasks">
+        <li><span>HTML</span><small>Dec 26 &middot; Low</small></li>
+        <li><span>CSS</span><small>Dec 27 &middot; Medium</small></li>
+      </ul>
+    </Card>
+  </LandingTilt>;
 }
+
 export default function Home() {
- return <><header className="nav wrap"><Brand/><nav><a className="nav-preview" href="/preview">Workspace preview</a><Link href="/login">Log in</Link><Link className={buttonClass()} href="/signup">Get started</Link></nav></header>
- <main><section className="hero"><div className="grid-bg"/><div className="hero-inner wrap">
- <h1>Big plans.<br/><em>Clear next steps.</em></h1><p>Bring your projects, priorities, and deadlines together<br className="desktop"/> in one focused workspace.</p>
- <div className="actions"><Link href="/signup" className={buttonClass()}>Create your workspace</Link><a className={buttonClass("secondary")} href="/preview"><LayoutGrid size={16}/>Explore preview</a></div></div></section>
- <section className="landing-preview wrap" aria-label="Product preview"><div className="section-head"><h2>Your task board</h2><Link href="/preview">Explore workspace preview</Link></div>
- <div className="preview-shelf">{stages.map(s=><div key={s.name}><StatusBadge status={s.name}/><span>0 tasks</span></div>)}</div></section>
- <section className="feature-section wrap"><h2>Inside your workspace</h2><div className="feature-grid">
- <article><h3>Project tracking</h3><p>Follow completed work and upcoming deadlines for each project.</p></article>
- <article><h3>Flexible task views</h3><p>Sort your list or move tasks across a Kanban board.</p></article>
- <article><h3>AI planning</h3><p>Planned feature: turn a project brief into suggested tasks for your review.</p></article>
- </div></section>
- <section className="board workflow wrap" aria-label="Task workflow"><div className="board-inside"><div className="board-heading"><h2>How it works</h2></div>
- <div className="columns">{stages.map(({name,icon:Icon,art,detail})=><article className="workflow-stage" key={name}><Art kind={art}/><h3 className="flex items-center gap-2 font-semibold"><Icon size={16}/>{name}</h3><p>{detail}</p></article>)}</div></div></section><section className="final-cta wrap"><h2>Ready to plan your first project?</h2><Link className={buttonClass("secondary")} href="/signup">Create your workspace</Link></section></main>
- <footer className="wrap"><Brand/><span><SquareCheckBig size={15}/>Project workspace</span></footer></>;
+  return <LandingMotion>
+    <a className="skip" href="#landing-main">Skip to content</a>
+    <LandingHeader/>
+    <main id="landing-main" tabIndex={-1} className="landing-wrap">
+      <section className="landing-hero" aria-labelledby="landing-title">
+        <div className="landing-hero-copy">
+          <h1 id="landing-title"><span>Big plans.</span>{" "}<span className="landing-gradient-text">Clear next steps.</span></h1>
+          <p>Bring your projects, priorities, and deadlines together in one focused workspace.</p>
+          <div className="landing-actions">
+            <Link className={buttonClass("primary", "lg")} href="/signup" prefetch={false}>Create your workspace</Link>
+            <Link className={buttonClass("secondary", "lg")} href="/preview" prefetch={false}>Explore preview</Link>
+          </div>
+        </div>
+        <HeroDemo/>
+      </section>
+
+      <section id="features" className="landing-section" aria-labelledby="landing-features" tabIndex={-1} data-landing-reveal="">
+        <h2 id="landing-features">Inside your workspace</h2>
+        <div className="landing-features">
+          {features.map(({title, Icon, detail}) => <Card key={title} className="landing-feature">
+            <span className="landing-icon"><Icon size={20} aria-hidden="true"/></span>
+            <h3>{title}</h3><p>{detail}</p>
+          </Card>)}
+        </div>
+      </section>
+
+      <Card id="how-it-works" className="landing-section landing-panel" aria-labelledby="landing-workflow" tabIndex={-1} data-landing-reveal="">
+        <h2 id="landing-workflow">How it works</h2>
+        <ol className="landing-workflow">
+          {stages.map(stage => <li key={stage.name}>
+            <h3><StatusBadge status={stage.name}/></h3>
+            <p>{stage.detail}</p>
+          </li>)}
+        </ol>
+      </Card>
+
+      <Card id="ai-assistant" className="landing-section landing-panel landing-ai" aria-labelledby="landing-ai" tabIndex={-1} data-landing-reveal="">
+        <span className="landing-icon"><Sparkles size={20} aria-hidden="true"/></span>
+        <h2 id="landing-ai">AI assistant</h2>
+        <p>AI planning is a planned feature. The goal is to turn a project brief into suggested tasks for your review.</p>
+      </Card>
+
+      <Card id="preview" className="landing-section landing-panel" aria-labelledby="landing-preview" tabIndex={-1} data-landing-reveal="">
+        <div className="landing-split">
+          <div><h2 id="landing-preview">Your task board</h2><p>Explore an empty workspace before you sign up.</p></div>
+          <Link className={buttonClass("secondary")} href="/preview" prefetch={false}>Open workspace preview</Link>
+        </div>
+        <ul className="landing-preview-columns" aria-label="Preview task statuses">
+          {stages.map(stage => <li key={stage.name}><StatusBadge status={stage.name}/><span>0 tasks</span></li>)}
+        </ul>
+      </Card>
+
+      <Card id="faq" className="landing-section landing-panel landing-faq" aria-labelledby="landing-faq" tabIndex={-1} data-landing-reveal="">
+        <h2 id="landing-faq">Frequently asked questions</h2>
+        {questions.map(({question, answer}) => <details key={question} name="landing-faq">
+          <summary>{question}<ChevronDown size={17} aria-hidden="true"/></summary>
+          <p>{answer}</p>
+        </details>)}
+      </Card>
+
+      <Card className="landing-section landing-panel landing-split" aria-labelledby="landing-cta" data-landing-reveal="">
+        <h2 id="landing-cta">Ready to plan your first project?</h2>
+        <Link className={buttonClass()} href="/signup" prefetch={false}>Create your workspace</Link>
+      </Card>
+    </main>
+    <footer className="landing-footer landing-wrap ui-card" data-landing-reveal="">
+      <Brand/><span>Project workspace</span>
+    </footer>
+  </LandingMotion>;
 }

@@ -5,7 +5,7 @@ import {Toaster,toast} from "sonner";
 
 export function FeedbackHost() {
   const {resolvedTheme}=useTheme();
-  return <Toaster theme={resolvedTheme==="dark"?"dark":"light"} position="bottom-right" closeButton duration={5000} toastOptions={{className:"feedback-toast"}}/>;
+  return <Toaster theme={resolvedTheme==="light"?"light":"dark"} position="bottom-right" closeButton duration={5000} toastOptions={{className:"feedback-toast"}}/>;
 }
 
 export function ErrorFeedback({message}:{message:string}) {

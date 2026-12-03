@@ -31,8 +31,8 @@ export function Textarea({className = "", ...props}:ComponentProps<"textarea">) 
 }
 
 type Tone = "slate" | "indigo" | "green" | "red" | "amber";
-export function Badge({tone = "slate", children}:{tone?:Tone;children:ReactNode}) {
-  return <span className={"ui-badge ui-badge--"+tone}>{children}</span>;
+export function Badge({tone = "slate", children, className}:{tone?:Tone;children:ReactNode;className?:string}) {
+  return <span className={"ui-badge ui-badge--"+tone+(className ? " "+className : "")}>{children}</span>;
 }
 const statusTone:Record<Task["status"],Tone> = {"Todo":"slate","In Progress":"indigo","Completed":"green"};
 const priorityTone:Record<Task["priority"],Tone> = {High:"red",Medium:"amber",Low:"slate"};
@@ -40,7 +40,7 @@ export function StatusBadge({status}:{status:Task["status"]}) {
   return <Badge tone={statusTone[status]}>{status}</Badge>;
 }
 export function PriorityBadge({priority}:{priority:Task["priority"]}) {
-  return <Badge tone={priorityTone[priority]}><span className="sr-only">Priority: </span>{priority}</Badge>;
+  return <Badge tone={priorityTone[priority]} className="ui-badge--priority"><span className="sr-only">Priority: </span>{priority}</Badge>;
 }
 export function Skeleton({className = ""}:{className?:string}) {
   return <div aria-hidden="true" className={"ui-skeleton "+className}/>;

@@ -1,9 +1,8 @@
-import {Card} from "@/components/ui/primitives";
 import Link from "next/link";
 import {VerificationNotice} from "./verification-notice";
 import {AuthFields} from "./auth-fields";
 import {ErrorFeedback} from "./ui/feedback";
-import {Brand} from "./brand";
+import {AccountPage} from "./account-page";
 import {configured} from "@/lib/supabase";
 
 
@@ -23,10 +22,14 @@ export function AuthForm({create=false,message}:{create?:boolean,message?:string
  const ready=configured();
  const code=message?.match(/^auth_([a-z0-9_]{1,80})$/)?.[1];
  const feedback=code ? (Object.hasOwn(signupErrors,code)?signupErrors[code]:"Supabase could not complete this request ("+code+"). If an email arrived, open the verification link.") : message && Object.hasOwn(messages,message) ? messages[message] : undefined;
- return <main className="auth"><Brand/><Card className="panel auth-card"><h1>{create?"Create an account":"Welcome back"}</h1><p>{create?"Start organizing your projects and tasks.":"Sign in to your TaskFlow AI workspace."}</p>
- {!ready&&<p role="status" className="notice">Authentication needs setup. Add the Supabase project URL and publishable key to .env.local and restart the app.</p>}
- {feedback&&<ErrorFeedback message={feedback}/>}
- {message==="confirm"&&<VerificationNotice/>}
- <AuthFields create={create} ready={ready}/>
- <p>{create?"Already have an account?":"New to TaskFlow AI?"} <Link href={create?"/login":"/signup"}>{create?"Log in":"Sign up"}</Link></p></Card></main>;
+ return <AccountPage title={create ? "Create an account" : "Welcome back"}
+   description={create ? "Start organizing your projects and tasks." : "Sign in to your Taskly AI workspace."}>
+   {!ready && <p role="status" className="notice">Authentication needs setup. Add the Supabase project URL and publishable key to .env.local and restart the app.</p>}
+   {feedback && <ErrorFeedback message={feedback}/>}
+   {message === "confirm" && <VerificationNotice/>}
+   <AuthFields create={create} ready={ready}/>
+   <p className="account-footer">
+     {create ? "Already have an account?" : "New to Taskly AI?"} <Link href={create ? "/login" : "/signup"}>{create ? "Log in" : "Sign up"}</Link>
+   </p>
+ </AccountPage>;
 }

@@ -3,11 +3,12 @@ import {useEffect,useId,useRef,type ReactNode} from "react";
 import {X} from "lucide-react";
 import {Button} from "./primitives";
 
-type DialogProps = {title:string;children:ReactNode;onDismiss:()=>void;busy?:boolean;className?:string;dismissOnBackdrop?:boolean};
-export function Dialog({title,children,onDismiss,busy=false,className="",dismissOnBackdrop=false}:DialogProps) {
+type DialogProps = {title:string;children:ReactNode;onDismiss:()=>void;busy?:boolean;className?:string;dismissOnBackdrop?:boolean;open?:boolean;id?:string;closeLabel?:string};
+export function Dialog({title,children,onDismiss,busy=false,className="",dismissOnBackdrop=false,open,id,closeLabel="Close dialog"}:DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const heading = useId();
   useEffect(()=>{
+    if(open===false) return;
     const el = ref.current!;
     const opener = document.activeElement;
     el.showModal();
@@ -15,9 +16,9 @@ export function Dialog({title,children,onDismiss,busy=false,className="",dismiss
     first?.focus();
     return ()=>{
       el.close();
-      if(opener instanceof HTMLElement && opener.isConnected) opener.focus();
+      if(opener instanceof HTMLElement && opener.isConnected) opener.focus({preventScroll:open!==undefined});
     };
-  },[]);
+  },[open]);
   function keepFocus(event:React.KeyboardEvent<HTMLDialogElement>) {
     if(event.key!=="Tab" || event.defaultPrevented) return;
     const el=event.currentTarget;
@@ -28,7 +29,7 @@ export function Dialog({title,children,onDismiss,busy=false,className="",dismiss
     if(event.shiftKey && document.activeElement===first) {event.preventDefault();last?.focus()}
     else if(!event.shiftKey && document.activeElement===last) {event.preventDefault();first?.focus()}
   }
-  return <dialog onKeyDown={keepFocus} ref={ref} className={"work-dialog ui-dialog "+className} aria-labelledby={heading}
+  return <dialog id={id} onKeyDown={keepFocus} ref={ref} className={"work-dialog ui-dialog "+className} aria-labelledby={heading}
     onClick={event=>{
       if(!dismissOnBackdrop || busy || event.target!==event.currentTarget)return;
       const bounds=event.currentTarget.getBoundingClientRect();
@@ -36,7 +37,7 @@ export function Dialog({title,children,onDismiss,busy=false,className="",dismiss
     }}
     onCancel={event=>{event.stopPropagation();event.preventDefault();if(!busy)onDismiss()}}>
     <div className="section-head"><h2 id={heading}>{title}</h2>
-      <Button variant="ghost" size="sm" aria-label="Close dialog" disabled={busy} onClick={onDismiss}><X size={18}/></Button>
+      <Button variant="ghost" size="sm" aria-label={closeLabel} disabled={busy} onClick={onDismiss}><X size={18}/></Button>
     </div>
     {children}
   </dialog>;

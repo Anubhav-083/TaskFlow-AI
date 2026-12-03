@@ -1,4 +1,4 @@
-# TaskFlow AI
+# Taskly AI
 
 A personal project and task workspace built with Next.js App Router, TypeScript, Tailwind CSS, and Supabase. The public landing page illustrates the task workflow. Each authenticated dashboard reads the current user's projects and tasks from PostgreSQL.
 
