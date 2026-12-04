@@ -65,10 +65,10 @@ export function WorkspaceProjectList({items, tasks, today, preview, newButton, s
     {grid && empty && <Card className="project-tile project-empty-tile">{empty}</Card>}
     {items.map(project => {
       const {done, total, nextDue, percent} = projectProgress(project.id, tasks);
-      const href = "/dashboard/projects/" + project.id;
+      const href = preview ? "/preview?view=tasks&project=" + project.id : "/dashboard/projects/" + project.id;
       const link = <Link className="clip-title" title={project.name} href={href}>{project.name}</Link>;
       const ring = <ProjectProgressRing value={percent} label={project.name + " completion"}/>;
-      const options = !preview && <ActionOptions
+      const options = <ActionOptions
         label={project.name}
         editLabel="Rename"
         edit={() => setEditor({kind: "project", project, taskCount: total})}

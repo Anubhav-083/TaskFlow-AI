@@ -1,8 +1,7 @@
-import {Button, buttonClass} from "@/components/ui/primitives";
+import {Button} from "@/components/ui/primitives";
 import type {SortKey} from "@/lib/task-presentation";
 import type {Task} from "@/lib/tasks";
 import {Plus} from "lucide-react";
-import Link from "next/link";
 import type {ReactNode} from "react";
 import {ActionOptions} from "./action-options";
 import {DueDate} from "./due-date";
@@ -30,15 +29,13 @@ export function subscribeToWidth(notify:()=>void) {
 export const isPhone = ()=>window.matchMedia(phoneQuery).matches;
 export const serverWidth = ()=>false;
 
-export function WorkspaceCreateButton({kind, label, preview, onCreate, appearance}: {
-  kind: "task" | "project"; label?: string; preview: boolean; onCreate: () => void; appearance?: "tile";
+export function WorkspaceCreateButton({kind, label, onCreate, appearance}: {
+  kind: "task" | "project"; label?: string; onCreate: () => void; appearance?: "tile";
 }) {
   const tile = appearance === "tile";
   const className = tile ? "project-tile project-create-tile" : undefined;
   const icon = <Plus size={tile ? 24 : 17} aria-hidden="true"/>;
-  return preview
-    ? <Link className={className ?? buttonClass()} href="/signup">{tile && icon}Create workspace</Link>
-    : <Button className={className} variant={tile ? "ghost" : undefined} onClick={onCreate}>
+  return <Button className={className} variant={tile ? "ghost" : undefined} onClick={onCreate}>
         {icon}{label ?? (kind === "project" ? "New project" : "New task")}
       </Button>;
 }
