@@ -21,7 +21,7 @@ export function createSampleData(reference: Date) {
     task("invite", "research", "Invite pilot customers", "Todo", "Medium", 3),
     task("pricing", "launch", "Polish the pricing page", "In Progress", "High", 0),
     task("notes", "research", "Summarize interview notes", "In Progress", "Medium", 1),
-    task("brief", "launch", "Approve the campaign brief", "Completed", "Medium", 6, 1),
+    task("brief", "launch", "Review the AI-suggested launch plan", "Completed", "Medium", 6, 1),
     task("guide", "research", "Draft the interview guide", "Completed", "Low", -5, 5),
   ];
   return {today: dateAt(0), tasks};

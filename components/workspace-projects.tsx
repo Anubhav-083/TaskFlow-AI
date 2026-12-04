@@ -1,4 +1,4 @@
-import {Badge, Card, EmptyState} from "@/components/ui/primitives";
+import {Card, EmptyState} from "@/components/ui/primitives";
 import type {Project, Task} from "@/lib/tasks";
 import {FolderOpen} from "lucide-react";
 import Link from "next/link";
@@ -50,11 +50,11 @@ export function WorkspaceProjectSummary({project, tasks, today}: {project: Proje
   </Card>;
 }
 
-export function WorkspaceProjects(props: Props) {
+export function WorkspaceProjects(props: Props & {openPlanner: () => void}) {
   return <WorkspaceProjectList {...props} grid/>;
 }
 
-export function WorkspaceProjectList({items, tasks, today, preview, newButton, setEditor, grid}: Props & {grid?: boolean}) {
+export function WorkspaceProjectList({items, tasks, today, preview, newButton, setEditor, grid, openPlanner}: Props & {grid?: boolean; openPlanner?: () => void}) {
   const empty = !items.length && <EmptyState title="No projects yet" icon={<FolderOpen/>}
     action={grid ? undefined : newButton("project", "Create your first project")}>
     Group related tasks in a project to track their progress.
@@ -104,8 +104,8 @@ export function WorkspaceProjectList({items, tasks, today, preview, newButton, s
     })}
     {grid && <>
       {newButton("project", "Create a new project", "tile")}
-      <button type="button" disabled className="project-tile project-ai-tile">
-        <span className="project-ai-title">Let AI plan a project <Badge tone="indigo">Soon</Badge></span>
+      <button type="button" onClick={openPlanner} className="project-tile project-ai-tile">
+        <span className="project-ai-title">Let AI plan a project</span>
         <span className="project-ai-copy">Turn a goal into suggested tasks and due dates.</span>
       </button>
     </>}

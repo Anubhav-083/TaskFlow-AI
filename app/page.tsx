@@ -23,7 +23,7 @@ const stages = [
 const questions = [
   {
     question: "Can I try Taskly AI without an account?",
-    answer: "Yes. The public preview lets you explore a sample workspace. Create an account to save projects and tasks.",
+    answer: "Yes. Explore sample projects and tasks in the public preview. Sign in to generate AI suggestions and save your work.",
   },
   {
     question: "Can I switch between a table and a Kanban board?",
@@ -31,7 +31,7 @@ const questions = [
   },
   {
     question: "Is AI planning available now?",
-    answer: "AI planning is a planned feature. Today you can create and organize projects and tasks yourself.",
+    answer: "Yes. In Projects, choose Let AI plan a project and describe your goal. You can rename, edit or skip suggested tasks before creating the project.",
   },
 ];
 
@@ -92,12 +92,12 @@ export default async function Home() {
       <Card id="ai-assistant" className="landing-section landing-panel landing-ai" aria-labelledby="landing-ai" tabIndex={-1} data-landing-reveal="">
         <span className="landing-icon"><Sparkles size={20} aria-hidden="true"/></span>
         <h2 id="landing-ai">AI assistant</h2>
-        <p>AI planning is a planned feature. The goal is to turn a project brief into suggested tasks for your review.</p>
+        <p>Use Quick add to draft a single task, or describe a project goal to get a plan with five to ten tasks. AI can make mistakes. Review the titles, priorities and dates before saving.</p>
       </Card>
 
       <Card id="preview" className="landing-section landing-panel" aria-labelledby="landing-preview" tabIndex={-1} data-landing-reveal="">
         <div className="landing-split">
-          <div><h2 id="landing-preview">Your task board</h2><p>Sample data ? A week of launch planning and customer research.</p></div>
+          <div><h2 id="landing-preview">Your task board</h2><p>Explore sample tasks for a launch and a research project. Sign in to plan your own project with AI.</p></div>
           <Link className={buttonClass("secondary")} href="/preview" prefetch={false}>Open workspace preview</Link>
         </div>
         <ul className="landing-preview-columns" aria-label="Preview task statuses">

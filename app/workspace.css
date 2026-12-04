@@ -545,7 +545,12 @@ body:has(.mobile-menu-panel[open]) { overflow:hidden; }
   color:var(--ui-text);
   text-align:left;
 }
-.project-ai-tile:disabled { cursor:default; opacity:1; }
+.project-ai-tile:hover { border-color:var(--accent); cursor:pointer; }
+.plan-fields .plan-task { border:1px solid var(--ui-line); border-radius:12px; padding:12px; }
+.plan-task legend { padding:0 4px; font-weight:600; }
+.plan-task .plan-include { display:flex; align-items:center; gap:8px; }
+.plan-include input[type=checkbox] { width:1rem; height:1rem; min-height:0; accent-color:var(--accent); }
+.plan-task .field-grid > label,.plan-task .ui-field { min-width:0; }
 .project-ai-title { display:flex; flex-wrap:wrap; align-items:center; gap:7px; font-family:var(--font-space-grotesk,"Segoe UI"),sans-serif; }
 .project-ai-copy { font-size:.9rem; }
 
@@ -924,3 +929,4 @@ body:has(.landing-page)::before {
 .sample-task { width:100%; padding:12px; display:grid; gap:5px; border:1px solid var(--ui-line); border-radius:10px; background:var(--ui-overview-row); }
 .sample-task strong { color:var(--ui-text); }
 .sample-task div { display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:.78rem; }
+.quick-add{display:grid;justify-items:start;gap:8px;min-width:0}.quick-add label{width:100%}

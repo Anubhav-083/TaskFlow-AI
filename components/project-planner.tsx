@@ -1,0 +1,113 @@
+"use client";
+
+import {useState, useTransition, type FormEvent} from "react";
+import {toast} from "sonner";
+import {planProject} from "@/app/dashboard/quick-task";
+import {saveProject, saveTask} from "@/app/dashboard/actions";
+import type {ProjectPlan} from "@/lib/ai";
+import {priorities} from "@/lib/tasks";
+import {Dialog} from "./ui/dialog";
+import {Button, Input, Select, Textarea} from "./ui/primitives";
+
+type Row = ProjectPlan["tasks"][number] & {key: number; included: boolean};
+
+export function ProjectPlanner({close}: {close: () => void}) {
+  const [goal, setGoal] = useState("");
+  const [name, setName] = useState("");
+  const [rows, setRows] = useState<Row[]>([]);
+  const [projectId, setProjectId] = useState("");
+  const [uncertain, setUncertain] = useState(false);
+  const [message, setMessage] = useState("");
+  const [busy, start] = useTransition();
+  const selected = rows.filter(row => row.included);
+
+  function change(key: number, fields: Partial<Row>) {
+    setRows(previous => previous.map(row => row.key === key ? {...row, ...fields} : row));
+  }
+
+  function generate(event: FormEvent) {
+    event.preventDefault();
+    if (busy || !goal.trim()) return;
+    setMessage("");
+    start(async () => {
+      const failure = "AI is unavailable right now. Try again or create a project manually.";
+      try {
+        const result = await planProject(goal);
+        if (!result.plan) {
+          setMessage(result.error === "rate-limit" ? "You’ve used your 20 AI requests today. Try again after midnight UTC." : failure);
+          return;
+        }
+        setName(result.plan.projectName);
+        setRows(result.plan.tasks.map((task, key) => ({...task, key, included: true})));
+        setMessage("Plan ready. Review the project name and suggested tasks.");
+      } catch {
+        setMessage(failure);
+      }
+    });
+  }
+
+  function create(event: FormEvent) {
+    event.preventDefault();
+    if (busy || uncertain || !selected.length) return;
+    setMessage("");
+    start(async () => {
+      try {
+        let id = projectId;
+        if (!id) {
+          const form = new FormData();
+          form.set("name", name);
+          const result = await saveProject(form, true);
+          if (typeof result === "string") {setMessage(result); return;}
+          if (!result) throw new Error("Missing project ID");
+          id = result.id;
+          setProjectId(id);
+        }
+        const forms = selected.map(row => {
+          const form = new FormData();
+          form.set("project", id);
+          form.set("title", row.title);
+          form.set("priority", row.priority);
+          form.set("deadline", row.dueDate ?? "");
+          form.set("status", "Todo");
+          return form;
+        });
+        const issue = await saveTask(forms);
+        if (issue) {setMessage("Project created. " + issue); return;}
+        toast.success("Project and tasks created.");
+        close();
+      } catch {
+        setUncertain(true);
+        setMessage("The connection was interrupted. Close this dialog and check your project and tasks before retrying.");
+      }
+    });
+  }
+
+  return <Dialog title="Let AI plan a project" onDismiss={close} busy={busy}>
+    {rows.length === 0 && !projectId ? <form onSubmit={generate}>
+      <label>Project goal<Textarea required maxLength={500} rows={3} value={goal} disabled={busy}
+        onChange={event => setGoal(event.target.value)}/></label>
+      <div className="dialog-actions"><Button type="submit" disabled={!goal.trim()} loading={busy}>Generate</Button></div>
+    </form> : <form onSubmit={create}>
+      <fieldset className="editor-fields plan-fields" disabled={busy || uncertain}>
+        <label>Project name<Input value={name} maxLength={120} required readOnly={!!projectId}
+          onChange={event => setName(event.target.value)}/></label>
+        <p>AI can make mistakes. Review each suggestion and choose which tasks to create.</p>
+        {rows.map(row => <fieldset key={row.key} className="editor-fields plan-task">
+          <legend>Task {row.key + 1}</legend>
+          <label className="plan-include"><input type="checkbox" checked={row.included}
+            onChange={event => change(row.key, {included: event.target.checked})}/> Include task</label>
+          <label>Title<Input required disabled={!row.included} maxLength={180} value={row.title}
+            onChange={event => change(row.key, {title: event.target.value})}/></label>
+          <div className="field-grid"><label>Priority<Select disabled={!row.included} value={row.priority}
+            onChange={event => change(row.key, {priority: event.target.value as Row["priority"]})}>
+            {priorities.map(priority => <option key={priority}>{priority}</option>)}</Select></label>
+          <label>Due date<Input type="date" disabled={!row.included} value={row.dueDate ?? ""}
+            onChange={event => change(row.key, {dueDate: event.target.value || null})}/></label></div>
+        </fieldset>)}
+      </fieldset>
+      <div className="dialog-actions"><Button type="submit" loading={busy} disabled={uncertain || !name.trim() ||
+        !selected.length || selected.some(row => !row.title.trim())}>{projectId ? "Retry creating tasks" : "Create project and tasks"}</Button></div>
+    </form>}
+    <p role="status" aria-live="polite">{busy ? (rows.length || projectId ? "Creating project and tasks…" : "Generating plan…") : message}</p>
+  </Dialog>;
+}

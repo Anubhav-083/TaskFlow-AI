@@ -46,4 +46,4 @@ With a configured project, sign up, confirm your email, create a project and tas
 The repository contains application code and a migration. Provisioning Supabase, applying the migration, and supplying real credentials are separate setup steps.
 ### Weekly completion chart
 
-Run [003_task_completion_time.sql](supabase/migrations/003_task_completion_time.sql) after migration 002 to record completion times. The chart counts currently completed tasks by their last completion date. Earlier completions have no known timestamp and are excluded. Reopening a task clears its completion date. AI planning is shown as planned on the landing page.
+Run [003_task_completion_time.sql](supabase/migrations/003_task_completion_time.sql) after migration 002 to record completion times. The chart counts currently completed tasks by their last completion date. Earlier completions have no known timestamp and are excluded. Reopening a task clears its completion date. Quick add and Plan a project use the server-side AI_API_KEY and AI_MODEL settings and share the quota from migration 005_ai_usage.sql. Review suggestions before saving.

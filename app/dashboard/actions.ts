@@ -13,7 +13,7 @@ function finish(result: {data: unknown; error: {code: string} | null}) {
   revalidatePath("/dashboard","layout");
 }
 
-export async function saveProject(form: FormData) {
+export async function saveProject(form: FormData, returnId = false) {
   const {db,user} = await workspace();
   if (!(form instanceof FormData)) return unavailable;
   const name = form.get("name");
@@ -25,11 +25,31 @@ export async function saveProject(form: FormData) {
   const values = {name: name.trim()};
   const query = id === null ? projects.insert({...values, owner_id:user.id})
     : projects.update(values).eq("id",id).eq("owner_id",user.id);
-  return finish(await query.select("id").single());
+  const result = await query.select("id").single();
+  if (returnId && result.status === 0) throw new Error("Project creation could not be confirmed");
+  const issue = finish(result);
+  if (issue) return issue;
+  if (returnId) return {id: String(result.data!.id)};
 }
 
-export async function saveTask(form: FormData) {
+export async function saveTask(form: FormData | FormData[]) {
   const {db} = await workspace();
+  if (Array.isArray(form)) {
+    if (form.length < 1 || form.length > 10) return "Choose between 1 and 10 tasks.";
+    const rows = [];
+    for (const entry of form) {
+      if (!(entry instanceof FormData) || entry.has("id")) return unavailable;
+      const project = entry.get("project");
+      if (!validId(project)) return unavailable;
+      const parsed = taskFields(entry);
+      if (parsed.error) return parsed.error;
+      rows.push({...parsed.values, project_id: project});
+    }
+    // One INSERT keeps the selected tasks together even if a row fails validation or RLS.
+    const result = await db.from("tasks").insert(rows).select("id");
+    if (result.status === 0) throw new Error("Task creation could not be confirmed");
+    return finish(result);
+  }
   if (!(form instanceof FormData)) return unavailable;
   const parsed = taskFields(form);
   if (parsed.error) return parsed.error;
