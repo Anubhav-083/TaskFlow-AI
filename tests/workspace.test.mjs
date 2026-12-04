@@ -42,6 +42,7 @@ test("migrations preserve old records and enforce owner-only project and task CR
     await db.exec("reset role");
     await migrate("002_workspace_crud.sql");
     await migrate("003_task_completion_time.sql");
+    await migrate("004_rls_hardening.sql");
     await db.exec("set role authenticated");
     assert.equal((await query("select description from tasks where id=$1",[task])).rows[0].description,"");
     await query("update projects set name=$1 where id=$2",["Renamed",project]);
@@ -71,6 +72,11 @@ test("migrations preserve old records and enforce owner-only project and task CR
       ["delete from tasks where id=$1 returning id",task]
     ]) assert.equal((await query(sql,[id])).rows.length,0);
     const independent=(await query("insert into projects(name) values ('Other') returning id")).rows[0].id;
+    const ownTask=(await query("insert into tasks(project_id,title) values ($1,'Own task') returning id",[independent])).rows[0].id;
+    await assert.rejects(query("update tasks set project_id=$1 where id=$2",[project,ownTask]),{code:"42501"});
+    assert.deepEqual((await query("select project_id from tasks where id=$1",[ownTask])).rows,[{project_id:independent}]);
+    await assert.rejects(query("insert into projects(name,created_at) values ('Backdated',now())"),{code:"42501"});
+    await assert.rejects(query("insert into tasks(project_id,title,completed_at) values ($1,'Stamped',now())",[independent]),{code:"42501"});
     await login(owner);
     const extra=(await query("insert into tasks(project_id,title) values ($1,'Second') returning id",[project])).rows[0].id;
     assert.deepEqual((await query("select count(*)::int as total,count(*) filter(where status='Completed')::int as completed from tasks")).rows[0],

@@ -919,3 +919,8 @@ body:has(.landing-page)::before {
   .landing-placeholder-header .placeholder-navigation { display:block; grid-column:1/-1; grid-row:2; width:min(100%,34rem); }
 }
 @media (width < 900px) { .placeholder-panels { grid-template-columns:minmax(0,1fr); } }
+
+.landing-preview-columns li { grid-template-columns:minmax(0,1fr); align-content:start; }
+.sample-task { width:100%; padding:12px; display:grid; gap:5px; border:1px solid var(--ui-line); border-radius:10px; background:var(--ui-overview-row); }
+.sample-task strong { color:var(--ui-text); }
+.sample-task div { display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:.78rem; }

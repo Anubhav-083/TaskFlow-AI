@@ -6,8 +6,11 @@ import {client,configured,workspace} from "@/lib/supabase";
 async function authenticate(form:FormData, signup:boolean) {
  const route=signup?"/signup":"/login";
  if(!configured()) redirect(route);
- const email=String(form.get("email")??"").trim(), password=String(form.get("password")??"");
- if(!email || !password || (signup && password.length<8)) redirect(route+"?message=invalid");
+ if (!(form instanceof FormData)) redirect(route+"?message=invalid");
+ const address=form.get("email"), password=form.get("password");
+ const email=typeof address === "string" ? address.trim() : "";
+ if (!/^[^\s@]+@[^\s@]+$/.test(email) || typeof password !== "string" ||
+     !password || (signup && password.length<8)) redirect(route+"?message=invalid");
  const db=await client();
  if(signup) {
    const name = readName(form);
@@ -36,12 +39,13 @@ async function authenticate(form:FormData, signup:boolean) {
 export async function signup(form:FormData){await authenticate(form,true)}
 export async function login(form:FormData){await authenticate(form,false)}
 export async function logout(){
- const db=await client();
+ const {db}=await workspace();
  const {error}=await db.auth.signOut({scope:"local"});
  if(error) redirect("/dashboard?message=logout");
  redirect("/login");
 }
 function readName(form: FormData) {
+ if (!(form instanceof FormData)) return null;
  const value = form.get("display_name");
  if (typeof value !== "string") return null;
  const name = value.trim();

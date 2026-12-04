@@ -1,7 +1,10 @@
+import {connection} from "next/server";
+import {createSampleData, sampleColumn, sampleProjects} from "@/lib/sample-data";
+import {DueDate} from "@/components/due-date";
 import {Brand} from "@/components/brand";
 import {LandingHeader, LandingMotion, LandingTilt} from "@/components/landing-motion";
 import {ProjectProgressRing} from "@/components/project-progress-ring";
-import {buttonClass, Card, StatusBadge} from "@/components/ui/primitives";
+import {buttonClass, Card, PriorityBadge, StatusBadge} from "@/components/ui/primitives";
 import {ChartNoAxesColumn, ChevronDown, FolderOpen, LayoutGrid, Sparkles} from "lucide-react";
 import Link from "next/link";
 
@@ -20,7 +23,7 @@ const stages = [
 const questions = [
   {
     question: "Can I try Taskly AI without an account?",
-    answer: "Yes. The public preview lets you explore an empty workspace. Create an account to save projects and tasks.",
+    answer: "Yes. The public preview lets you explore a sample workspace. Create an account to save projects and tasks.",
   },
   {
     question: "Can I switch between a table and a Kanban board?",
@@ -32,7 +35,7 @@ const questions = [
   },
 ];
 
-function HeroDemo() {
+function HeroDemo({today, tasks}: ReturnType<typeof createSampleData>) {
   return <LandingTilt>
     <Card className="landing-demo" aria-label="Example workspace">
       <div className="landing-demo-heading">
@@ -40,14 +43,16 @@ function HeroDemo() {
         <div><h2>Web Development</h2><p>1 of 3 tasks completed</p></div>
       </div>
       <ul className="landing-demo-tasks" aria-label="Example tasks">
-        <li><span>HTML</span><small>Dec 26 &middot; Low</small></li>
-        <li><span>CSS</span><small>Dec 27 &middot; Medium</small></li>
+        <li><span>HTML</span><small><DueDate today={today} value={tasks[2].deadline}/> &middot; Low</small></li>
+        <li><span>CSS</span><small><DueDate today={today} value={tasks[3].deadline}/> &middot; Medium</small></li>
       </ul>
     </Card>
   </LandingTilt>;
 }
 
-export default function Home() {
+export default async function Home() {
+  await connection();
+  const {today, tasks} = createSampleData(new Date());
   return <LandingMotion>
     <a className="skip" href="#landing-main">Skip to content</a>
     <LandingHeader/>
@@ -61,7 +66,7 @@ export default function Home() {
             <Link className={buttonClass("secondary", "lg")} href="/preview" prefetch={false}>Explore preview</Link>
           </div>
         </div>
-        <HeroDemo/>
+        <HeroDemo today={today} tasks={tasks}/>
       </section>
 
       <section id="features" className="landing-section" aria-labelledby="landing-features" tabIndex={-1} data-landing-reveal="">
@@ -92,11 +97,15 @@ export default function Home() {
 
       <Card id="preview" className="landing-section landing-panel" aria-labelledby="landing-preview" tabIndex={-1} data-landing-reveal="">
         <div className="landing-split">
-          <div><h2 id="landing-preview">Your task board</h2><p>Explore an empty workspace before you sign up.</p></div>
+          <div><h2 id="landing-preview">Your task board</h2><p>Sample data ? A week of launch planning and customer research.</p></div>
           <Link className={buttonClass("secondary")} href="/preview" prefetch={false}>Open workspace preview</Link>
         </div>
         <ul className="landing-preview-columns" aria-label="Preview task statuses">
-          {stages.map(stage => <li key={stage.name}><StatusBadge status={stage.name}/><span>0 tasks</span></li>)}
+          {stages.map(stage => <li key={stage.name}><StatusBadge status={stage.name}/>{sampleColumn(tasks, stage.name).map(task =>
+            <article className="sample-task" key={task.id}>
+              <strong>{task.title}</strong><small>{sampleProjects.find(project => project.id === task.project_id)?.name}</small>
+              <div><PriorityBadge priority={task.priority}/><DueDate value={task.deadline} today={today}/></div>
+            </article>) }</li>)}
         </ul>
       </Card>
 
