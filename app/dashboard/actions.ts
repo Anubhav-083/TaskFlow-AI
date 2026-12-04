@@ -15,6 +15,7 @@ function finish(result: {data: unknown; error: {code: string} | null}) {
 
 export async function saveProject(form: FormData) {
   const {db,user} = await workspace();
+  if (!(form instanceof FormData)) return unavailable;
   const name = form.get("name");
   const id = form.get("id");
   if (typeof name !== "string" || !name.trim() || name.trim().length > 120)
@@ -29,6 +30,7 @@ export async function saveProject(form: FormData) {
 
 export async function saveTask(form: FormData) {
   const {db} = await workspace();
+  if (!(form instanceof FormData)) return unavailable;
   const parsed = taskFields(form);
   if (parsed.error) return parsed.error;
   const id = form.get("id");
