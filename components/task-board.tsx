@@ -6,22 +6,23 @@ import {useState, type ReactNode} from "react";
 import {createPortal} from "react-dom";
 import {statuses, type Task} from "@/lib/tasks";
 import {PriorityBadge, Select, StatusBadge} from "./ui/primitives";
-import {TaskDeadline} from "./workspace-shared";
+import {TaskDeadline, TaskRowOptions, type TaskRowsProps} from "./workspace-shared";
 
 type Props = {
   rows: Task[];
   today: string;
   change: (task: Task, status: Task["status"]) => void;
-  edit: (task: Task) => void;
+  setEditor: TaskRowsProps["setEditor"];
 };
 
 type CardProps = Omit<Props, "rows"> & {task: Task};
 
-function BoardCardBody({task, today, change, edit, handle}: CardProps & {handle: ReactNode}) {
+function BoardCardBody({task, today, change, setEditor, handle}: CardProps & {handle: ReactNode}) {
   return <>
     <div className="kanban-task-heading">
-      <button type="button" className="row-title clip-title" title={task.title} onClick={() => edit(task)}>{task.title}</button>
+      <button type="button" className="row-title clip-title" title={task.title} onClick={() => setEditor({kind:"task", task})}>{task.title}</button>
       {handle}
+      <TaskRowOptions task={task} setEditor={setEditor}/>
     </div>
     <div className="kanban-task-meta">
       <PriorityBadge priority={task.priority}/>
@@ -52,7 +53,7 @@ function Column({status, rows, ...rest}: Props & {status: Task["status"]}) {
   </section>;
 }
 
-export function TaskBoard({rows, today, change, edit}: Props) {
+export function TaskBoard({rows, today, change, setEditor}: Props) {
   const sensors = useSensors(useSensor(PointerSensor, {activationConstraint: {distance: 6}}));
   const [draggedId, setDraggedId] = useState<string | number | null>(null);
   const dragged = rows.find(task => task.id === draggedId);
@@ -70,12 +71,12 @@ export function TaskBoard({rows, today, change, edit}: Props) {
   >
     <div className="kanban">
       {statuses.map(status => <Column key={status} status={status}
-        rows={rows.filter(task => task.status === status)} today={today} edit={edit} change={change}/>)}
+        rows={rows.filter(task => task.status === status)} today={today} setEditor={setEditor} change={change}/>)}
     </div>
     {typeof document !== "undefined" && createPortal(
       <DragOverlay dropAnimation={null} zIndex={8} className="kanban-drag-overlay">
         {dragged && <article className="kanban-task kanban-task-overlay" aria-hidden="true" inert>
-          <BoardCardBody task={dragged} today={today} edit={edit} change={change}
+          <BoardCardBody task={dragged} today={today} setEditor={setEditor} change={change}
             handle={<span className="drag-grip"><GripVertical size={17}/></span>}/>
         </article>}
       </DragOverlay>,
