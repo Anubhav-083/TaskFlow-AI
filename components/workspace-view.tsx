@@ -1,5 +1,6 @@
 "use client";
 
+import {ItemDescription} from "./item-description";
 import {guardWorkspaceAction} from "@/lib/workspace-action";
 import {Dialog} from "./ui/dialog";
 import {completeTask} from "@/app/dashboard/actions";
@@ -129,6 +130,7 @@ export function WorkspaceView({projects,tasks:savedTasks,email,displayName="",pr
        <h1 ref={heading} tabIndex={-1} className={detailId ? "clip-title" : undefined} title={detailId ? projects[0]?.name : undefined}>
          {detailId ? projects[0]?.name ?? "Project" : view}
        </h1>
+       {detailId && <ItemDescription text={projects[0]?.description}/>}
        {!plannedView && <p>{view === "AI assistant" ? "AI can make mistakes. Review suggestions before saving." : view === "Projects" ? "Track completion across your projects." :
          detailId ? "Find and manage tasks in this project." : "Find and manage tasks across your workspace."}</p>}
      </div>

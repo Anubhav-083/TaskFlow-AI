@@ -1,5 +1,6 @@
 "use client";
 
+import {ItemDescription} from "./item-description";
 import {Card, EmptyState, PriorityBadge, StatusBadge} from "@/components/ui/primitives";
 import {attentionGroups} from "@/lib/attention";
 import type {Task} from "@/lib/tasks";
@@ -18,6 +19,7 @@ function AttentionRow({task, project, edit, today, onComplete}: {
       </label>
       <div className="attention-task">
         <button className="row-title clip-title" title={task.title} onClick={edit}>{task.title}</button>
+        <ItemDescription text={task.description}/>
         <div className="attention-context">
           {project && <small className="clip-title" title={project}>{project}</small>}
           <StatusBadge status={task.status}/>

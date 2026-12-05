@@ -15,6 +15,7 @@ type Row = ProjectPlan["tasks"][number] & {key: number; included: boolean};
 export function ProjectPlanner({close}: {close: () => void}) {
   const [goal, setGoal] = useState("");
   const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
   const [rows, setRows] = useState<Row[]>([]);
   const [projectId, setProjectId] = useState("");
   const [uncertain, setUncertain] = useState(false);
@@ -39,6 +40,7 @@ export function ProjectPlanner({close}: {close: () => void}) {
           return;
         }
         setName(result.plan.projectName);
+        setDescription(result.plan.projectDescription);
         setRows(result.plan.tasks.map((task, key) => ({...task, key, included: true})));
         setMessage("Plan ready. Review the project name and suggested tasks.");
       } catch {
@@ -57,6 +59,7 @@ export function ProjectPlanner({close}: {close: () => void}) {
         if (!id) {
           const form = new FormData();
           form.set("name", name);
+          form.set("description", description);
           const result = await saveProject(form, true);
           if (typeof result === "string") {setMessage(result); return;}
           if (!result) throw new Error("Missing project ID");
@@ -67,6 +70,7 @@ export function ProjectPlanner({close}: {close: () => void}) {
           const form = new FormData();
           form.set("project", id);
           form.set("title", row.title);
+          form.set("description", row.description);
           form.set("priority", row.priority);
           form.set("deadline", row.dueDate ?? "");
           form.set("status", "Todo");
@@ -92,13 +96,17 @@ export function ProjectPlanner({close}: {close: () => void}) {
       <fieldset className="editor-fields plan-fields" disabled={busy || uncertain}>
         <label>Project name<Input value={name} maxLength={120} required readOnly={!!projectId}
           onChange={event => setName(event.target.value)}/></label>
+        <label>Project description<Textarea rows={2} maxLength={500} readOnly={!!projectId} value={description}
+          onChange={event => setDescription(event.target.value)}/></label>
         <p>AI can make mistakes. Review each suggestion and choose which tasks to create.</p>
         {rows.map(row => <fieldset key={row.key} className="editor-fields plan-task">
           <legend>Task {row.key + 1}</legend>
           <label className="plan-include"><input type="checkbox" checked={row.included}
             onChange={event => change(row.key, {included: event.target.checked})}/> Include task</label>
-          <label>Title<Input required disabled={!row.included} maxLength={180} value={row.title}
+          <label>Title (1 to 3 words)<Input required pattern={String.raw`\s*\S+(\s+\S+){0,2}\s*`} disabled={!row.included} maxLength={40} value={row.title}
             onChange={event => change(row.key, {title: event.target.value})}/></label>
+          <label>Description<Textarea required disabled={!row.included} rows={3} maxLength={300} value={row.description}
+            onChange={event => change(row.key, {description: event.target.value})}/></label>
           <div className="field-grid"><label>Priority<Select disabled={!row.included} value={row.priority}
             onChange={event => change(row.key, {priority: event.target.value as Row["priority"]})}>
             {priorities.map(priority => <option key={priority}>{priority}</option>)}</Select></label>
@@ -107,7 +115,7 @@ export function ProjectPlanner({close}: {close: () => void}) {
         </fieldset>)}
       </fieldset>
       <div className="dialog-actions"><Button type="submit" loading={busy} disabled={uncertain || !name.trim() ||
-        !selected.length || selected.some(row => !row.title.trim())}>{projectId ? "Retry creating tasks" : "Create project and tasks"}</Button></div>
+        !selected.length || selected.some(row => !row.title.trim() || !row.description.trim())}>{projectId ? "Retry creating tasks" : "Create project and tasks"}</Button></div>
     </form>}
     <p role="status" aria-live="polite">{busy ? (rows.length || projectId ? "Creating project and tasks…" : "Generating plan…") : message}</p>
   </Dialog>;

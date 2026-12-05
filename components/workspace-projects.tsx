@@ -1,3 +1,4 @@
+import {ItemDescription} from "./item-description";
 import {Card, EmptyState} from "@/components/ui/primitives";
 import type {Project, Task} from "@/lib/tasks";
 import {FolderOpen} from "lucide-react";
@@ -70,7 +71,6 @@ export function WorkspaceProjectList({items, tasks, today, preview, newButton, s
       const ring = <ProjectProgressRing value={percent} label={project.name + " completion"}/>;
       const options = <ActionOptions
         label={project.name}
-        editLabel="Rename"
         edit={() => setEditor({kind: "project", project, taskCount: total})}
         remove={() => setEditor({kind: "project", project, taskCount: total, deleteOnly: true})}
       />;
@@ -80,7 +80,7 @@ export function WorkspaceProjectList({items, tasks, today, preview, newButton, s
           {options}
           {ring}
           <div className="overview-project-caption">
-            {link}<span>{done} of {total} completed</span>
+            {link}<ItemDescription text={project.description}/><span>{done} of {total} completed</span>
           </div>
           {nextDue && <ProjectDue nextDue={nextDue} today={today}/>}
         </article>;
@@ -91,6 +91,7 @@ export function WorkspaceProjectList({items, tasks, today, preview, newButton, s
           {ring}
           <div className="project-card-copy">
             <h2>{link}</h2>
+            <ItemDescription text={project.description}/>
             <p className="project-completion">{done} of {total} completed</p>
           </div>
           {options}

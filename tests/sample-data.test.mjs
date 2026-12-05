@@ -25,3 +25,13 @@ test("demo mutations only open the signup prompt", t => {
   guardWorkspaceAction(false, prompt, serverAction)("copy", "Completed");
   assert.deepEqual(serverAction.mock.calls[0].arguments, ["copy", "Completed"]);
 });
+
+test("preview tasks have short topics and descriptions and every project has a description", () => {
+  const {tasks} = createSampleData(new Date("2024-02-28"));
+  for (const task of tasks) {
+    assert.ok(task.title.trim().length > 0 && task.title.length <= 40);
+    assert.ok(task.title.split(/\s+/).length <= 3);
+    assert.ok(task.description.trim().length > 0 && task.description.length <= 300);
+  }
+  assert.ok(sampleProjects.every(project => project.description.trim().length > 0 && project.description.length <= 500));
+});

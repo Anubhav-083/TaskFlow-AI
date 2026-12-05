@@ -1,4 +1,5 @@
 "use server";
+import {z} from "zod";
 import {revalidatePath} from "next/cache";
 import {workspace} from "@/lib/supabase";
 import {taskFields, validId,statuses,type Task} from "@/lib/tasks";
@@ -21,8 +22,13 @@ export async function saveProject(form: FormData, returnId = false) {
   if (typeof name !== "string" || !name.trim() || name.trim().length > 120)
     return "Enter a project name between 1 and 120 characters.";
   if (id !== null && !validId(id)) return unavailable;
+  const description = z.string().max(500).trim().safeParse(form.get("description") ?? "");
+  if (!description.success) return "Keep the project description within 500 characters.";
   const projects = db.from("projects");
-  const values = {name: name.trim()};
+  const values = {
+    name: name.trim(),
+    ...(form.has("description") && {description: description.data || null}),
+  };
   const query = id === null ? projects.insert({...values, owner_id:user.id})
     : projects.update(values).eq("id",id).eq("owner_id",user.id);
   const result = await query.select("id").single();

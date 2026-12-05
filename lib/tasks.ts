@@ -1,6 +1,6 @@
 export const statuses = ["Todo", "In Progress", "Completed"] as const;
 export const priorities = ["Low", "Medium", "High"] as const;
-export type Project = {id: string; name: string};
+export type Project = {id: string; name: string; description: string | null};
 export type Task = {
   id: string;
   project_id: string;

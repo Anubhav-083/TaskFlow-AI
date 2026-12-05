@@ -957,3 +957,20 @@ body:has(.landing-page)::before {
 .sample-task strong { color:var(--ui-text); }
 .sample-task div { display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:.78rem; }
 .quick-add{display:grid;justify-items:start;gap:8px;min-width:0}.quick-add label{width:100%}
+.item-description {
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+  overflow:hidden;
+  overflow-wrap:anywhere;
+  white-space:pre-line;
+  min-width:0;
+  max-width:100%;
+  color:var(--ui-muted);
+  font-size:.875rem;
+  font-weight:400;
+}
+.item-description:is(:hover,:focus) {
+  display:block;
+  overflow:visible;
+}

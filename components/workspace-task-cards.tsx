@@ -1,3 +1,4 @@
+import {ItemDescription} from "./item-description";
 import {Button, PriorityBadge, Select, StatusBadge} from "@/components/ui/primitives";
 import {TaskCheckbox, TaskDeadline, TaskRowOptions, type TaskRowsProps} from "./workspace-shared";
 
@@ -23,6 +24,7 @@ export function WorkspaceTaskCards({
             onClick={() => setEditor({kind: "task", task})}>{task.title}</button>
           <TaskRowOptions task={task} setEditor={setEditor}/>
         </div>
+        <ItemDescription text={task.description}/>
         <span className="clip-title task-card-project" title={names.get(task.project_id)}>
           Project &middot; {names.get(task.project_id)}
         </span>

@@ -1,5 +1,6 @@
 "use client";
 
+import {ItemDescription} from "./item-description";
 import {DndContext, DragOverlay, PointerSensor, useDraggable, useDroppable, useSensor, useSensors} from "@dnd-kit/core";
 import {GripVertical} from "lucide-react";
 import {useState, type ReactNode} from "react";
@@ -24,6 +25,7 @@ function BoardCardBody({task, today, change, setEditor, handle}: CardProps & {ha
       {handle}
       <TaskRowOptions task={task} setEditor={setEditor}/>
     </div>
+    <ItemDescription text={task.description}/>
     <div className="kanban-task-meta">
       <PriorityBadge priority={task.priority}/>
       <TaskDeadline task={task} today={today}/>
