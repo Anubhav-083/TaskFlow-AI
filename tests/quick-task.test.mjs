@@ -16,13 +16,18 @@ const hook = registerHooks({
     return next(specifier, context);
   },
 });
-const {parseQuickTask, planProject} = await import("../app/dashboard/quick-task.ts");
+const {parseQuickTask} = await import("../lib/ai-workflows.ts");
+const {planProject} = await import("../app/dashboard/quick-task.ts");
 const {saveProject, saveTask} = await import("../app/dashboard/actions.ts");
+const {POST: quickAdd, maxDuration: quickDuration} = await import("../app/api/ai/quick-add/route.ts");
 const {db} = await import(databaseModule);
 hook.deregister();
 
 const draft = {title: "Review designs", priority: "High", dueDate: "2028-02-29", projectName: "aurora"};
 function setup(t, {user = {id: "owner"}, reserve = true, output = JSON.stringify(draft)} = {}) {
+  delete process.env.AI_FALLBACK_MODEL;
+  t.mock.method(globalThis, "setTimeout", fn => queueMicrotask(fn));
+  t.mock.method(console, "warn", () => {});
   process.env.AI_API_KEY = "test-key";
   process.env.AI_MODEL = "test-model";
   db.auth = {getUser: t.mock.fn(async () => ({data: {user}, error: null}))};
@@ -30,7 +35,9 @@ function setup(t, {user = {id: "owner"}, reserve = true, output = JSON.stringify
     assert.equal(name, "reserve_ai_request");
     return {data: reserve};
   });
-  db.from = table => ({
+  db.from = table => table === "ai_usage" ? {
+    select: () => ({eq: () => ({eq: async () => ({count: reserve ? 0 : 20})})}),
+  } : ({
     select: () => ({eq: (column, id) => {
       assert.deepEqual([table, column, id], ["projects", "owner_id", "owner"]);
       return {order: () => ({range: async () => ({data: [{name: "Aurora"}]})})};
@@ -71,12 +78,12 @@ test("provider timeout aborts the request and returns no draft", async t => {
   const fetch = setup(t);
   const timeout = t.mock.method(AbortSignal, "timeout", () => AbortSignal.abort(new DOMException("Timed out", "TimeoutError")));
   fetch.mock.mockImplementation(async (_url, {signal}) => signal.throwIfAborted());
-  assert.deepEqual(await parseQuickTask("Review designs"), {error: "unavailable"});
-  assert.deepEqual(timeout.mock.calls[0].arguments, [8000]);
+  assert.deepEqual(await parseQuickTask("Review designs"), {error: "timeout"});
+  assert.deepEqual(timeout.mock.calls[0].arguments, [12000]);
 });
 
 for (const [reason, options, text, reservations] of [
-  ["rate-limit", {reserve: false}, "Review designs", 1],
+  ["daily-limit", {reserve: false}, "Review designs", 0],
   ["unauthenticated", {user: null}, "Review designs", 0],
   ["invalid-input", {}, "x".repeat(301), 0],
 ]) {
@@ -127,16 +134,16 @@ for (const [label, output] of [["invalid JSON", "{"], ["short plan", JSON.string
   });
 }
 
-test("planner uses the shared eight-second timeout", async t => {
+test("planner uses a 25-second attempt timeout", async t => {
   const fetch = setup(t);
   const timeout = t.mock.method(AbortSignal, "timeout", () => AbortSignal.abort());
   fetch.mock.mockImplementation(async (_url, {signal}) => signal.throwIfAborted());
-  assert.deepEqual(await planProject("Launch"), {error: "unavailable"});
-  assert.deepEqual(timeout.mock.calls[0].arguments, [8000]);
+  assert.deepEqual(await planProject("Launch"), {error: "timeout"});
+  assert.deepEqual(timeout.mock.calls[0].arguments, [25000]);
 });
 
 for (const [error, options, goal] of [
-  ["rate-limit", {reserve: false}, "Launch"],
+  ["daily-limit", {reserve: false}, "Launch"],
   ["unauthenticated", {user: null}, "Launch"],
   ["invalid-input", {}, "A".repeat(501)],
 ]) {
@@ -144,7 +151,7 @@ for (const [error, options, goal] of [
     const fetch = setup(t, options);
     assert.deepEqual(await planProject(goal), {error});
     assert.equal(fetch.mock.callCount(), 0);
-    assert.equal(db.rpc.mock.callCount(), error === "rate-limit" ? 1 : 0);
+    assert.equal(db.rpc.mock.callCount(), 0);
   });
 }
 
@@ -167,3 +174,112 @@ test("confirmed plans use the created project ID and validate the whole batch be
     project_id: id, title: "Review", description: "", priority: "High", deadline: null, status: "Todo",
   }]]);
 });
+
+for (const [label, category, status, failure] of [
+  ["429", "rate_limited", 429, () => new Response(null, {status: 429, headers: {"Retry-After": "3"}})],
+  ["503", "overloaded_or_server_error", 503, () => new Response(null, {status: 503})],
+  ["timeout", "timeout", null, () => {throw new DOMException("user text", "TimeoutError");}],
+  ["network", "network_error", null, () => {throw new TypeError("secret key");}],
+  ["malformed JSON", "invalid_output", 200, () => Response.json({
+    candidates: [{finishReason: "STOP", content: {parts: [{text: "malformed"}]}}],
+  })],
+]) {
+  test(label + " then success counts one validated draft", async t => {
+    const provider = setup(t);
+    provider.mock.mockImplementationOnce(failure);
+    assert.deepEqual(await parseQuickTask("private text"), {draft: {...draft, projectName: "Aurora"}});
+    assert.equal(provider.mock.callCount(), 2);
+    assert.equal(db.rpc.mock.callCount(), 1);
+    const [record] = console.warn.mock.calls[0].arguments;
+    assert.deepEqual(record, {category, status, elapsedMs: record.elapsedMs});
+    assert.ok(Number.isInteger(record.elapsedMs) && record.elapsedMs >= 0);
+    assert.equal(console.warn.mock.calls[0].arguments.length, 1);
+    if (status === 429) assert.equal(setTimeout.mock.calls[0].arguments[1], 3000);
+    const body = JSON.parse(provider.mock.calls[1].arguments[1].body);
+    assert.ok(body.generationConfig.responseJsonSchema.required.includes("title"));
+    assert.ok(body.generationConfig.maxOutputTokens > 0);
+    assert.equal(body.systemInstruction.parts[0].text.includes("Return JSON only"), category === "invalid_output");
+  });
+}
+
+test("three service failures back off twice, use the optional fallback last and consume zero slots", async t => {
+  const provider = setup(t);
+  process.env.AI_FALLBACK_MODEL = "models/test-fallback";
+  provider.mock.mockImplementation(() => new Response(null, {status: 503}));
+  assert.deepEqual(await parseQuickTask("private"), {error: "unavailable"});
+  assert.deepEqual(provider.mock.calls.map(call => call.arguments[0].split("/").pop()), [
+    "test-model:generateContent", "test-model:generateContent", "test-fallback:generateContent",
+  ]);
+  const waits = setTimeout.mock.calls.map(call => call.arguments[1]);
+  assert.equal(waits.length, 2);
+  assert.ok(waits[0] >= 1000 && waits[0] <= 1250 && waits[1] >= 2000 && waits[1] <= 2250);
+  assert.equal(db.rpc.mock.callCount(), 0);
+});
+
+for (const [status, category, details] of [[400, "bad_request"], [403, "bad_request"],
+  [401, "quota_or_auth"], [400, "quota_or_auth", [{reason: "API_KEY_INVALID"}]]]) {
+  test(status + " " + category + " fails immediately without charging", async t => {
+    const provider = setup(t);
+    provider.mock.mockImplementation(() => Response.json({error: {details}}, {status}));
+    assert.deepEqual(await planProject("private"), {error: "unavailable"});
+    assert.equal(console.warn.mock.calls[0].arguments[0].category, category);
+    assert.equal(provider.mock.callCount(), 1);
+    assert.equal(db.rpc.mock.callCount(), 0);
+  });
+}
+
+test("Retry-After beyond the budget reports busy without retrying early", async t => {
+  const provider = setup(t);
+  provider.mock.mockImplementation(() => new Response(null, {status: 429, headers: {"Retry-After": "120"}}));
+  assert.deepEqual(await parseQuickTask("private"), {error: "rate_limited"});
+  assert.equal(provider.mock.callCount(), 1);
+  assert.equal(db.rpc.mock.callCount(), 0);
+});
+
+test("invalid planner output gets only one stricter re-ask and consumes zero slots", async t => {
+  const provider = setup(t, {output: "{}"});
+  assert.deepEqual(await planProject("private"), {error: "unavailable"});
+  assert.equal(provider.mock.callCount(), 2);
+  assert.equal(db.rpc.mock.callCount(), 0);
+});
+
+test("concurrent completion taking the last slot returns the daily limit", async t => {
+  setup(t);
+  db.rpc.mock.mockImplementation(async () => ({data: false}));
+  assert.deepEqual(await parseQuickTask("private"), {error: "daily-limit"});
+});
+
+test("Quick add endpoint returns the validated draft and rejects invalid input before generation", async t => {
+  const provider = setup(t);
+  const post = body => quickAdd(new Request("http://localhost/api/ai/quick-add", {
+    method: "POST", headers: {"content-type": "application/json"}, body,
+  }));
+  assert.equal(quickDuration, 30);
+  assert.equal((await post("{")).status, 400);
+  assert.equal(provider.mock.callCount(), 0);
+  const result = await post(JSON.stringify({text: "Review designs"}));
+  assert.equal(result.status, 200);
+  assert.deepEqual(await result.json(), {draft: {...draft, projectName: "Aurora"}});
+  assert.equal(db.rpc.mock.callCount(), 1);
+});
+
+for (const [action, timeout, budget] of [[parseQuickTask, 12000, 25000], [planProject, 25000, 52000]]) {
+  test(action.name + " keeps timed-out attempts and backoff inside its total budget", async t => {
+    let now = 0;
+    const provider = setup(t);
+    t.mock.method(performance, "now", () => now);
+    t.mock.method(Math, "random", () => 0.5);
+    setTimeout.mock.mockImplementation((fn, delay) => { now += delay; queueMicrotask(fn); });
+    const timers = t.mock.method(AbortSignal, "timeout", () => new AbortController().signal);
+    provider.mock.mockImplementation(() => {
+      const [ms] = timers.mock.calls.at(-1).arguments;
+      assert.ok(ms > 0 && ms <= timeout && now + ms <= budget);
+      now += ms;
+      throw new DOMException("expired", "TimeoutError");
+    });
+    assert.deepEqual(await action("private"), {error: "timeout"});
+    assert.equal(provider.mock.callCount(), 2);
+    assert.ok(now <= budget);
+    assert.equal(db.rpc.mock.callCount(), 0);
+  });
+}

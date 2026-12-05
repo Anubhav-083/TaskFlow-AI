@@ -2,6 +2,7 @@
 
 import {useState, useTransition, type FormEvent} from "react";
 import {toast} from "sonner";
+import {aiFailureMessage} from "@/lib/ai-messages";
 import {planProject} from "@/app/dashboard/quick-task";
 import {saveProject, saveTask} from "@/app/dashboard/actions";
 import type {ProjectPlan} from "@/lib/ai";
@@ -30,11 +31,11 @@ export function ProjectPlanner({close}: {close: () => void}) {
     if (busy || !goal.trim()) return;
     setMessage("");
     start(async () => {
-      const failure = "AI is unavailable right now. Try again or create a project manually.";
+      const failure = aiFailureMessage();
       try {
         const result = await planProject(goal);
         if (!result.plan) {
-          setMessage(result.error === "rate-limit" ? "You’ve used your 20 AI requests today. Try again after midnight UTC." : failure);
+          setMessage(aiFailureMessage(result.error));
           return;
         }
         setName(result.plan.projectName);

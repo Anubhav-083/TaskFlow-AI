@@ -5,7 +5,8 @@ import {useState,useTransition, type FormEvent} from "react";
 import {Dialog,ConfirmDialog} from "./ui/dialog";
 import {Button,Input,Select,Textarea} from "./ui/primitives";
 import {deleteItem, saveProject, saveTask} from "@/app/dashboard/actions";
-import {parseQuickTask} from "@/app/dashboard/quick-task";
+import {aiFailureMessage} from "@/lib/ai-messages";
+import type {parseQuickTask} from "@/lib/ai-workflows";
 import {statuses, priorities, type Project, type Task} from "@/lib/tasks";
 
 export type Editor = (
@@ -25,13 +26,15 @@ export function WorkspaceEditor({editor,projects,close,previewPrompt}:{editor:Ed
     if (!form || filling || !description.trim()) return;
     setFillStatus("");
     startFill(async () => {
-      const unavailable = "AI is unavailable right now, you can still fill the form yourself";
+      const unavailable = aiFailureMessage();
       try {
-        const result = await parseQuickTask(description);
+        const response = await fetch("/api/ai/quick-add", {
+          method: "POST", headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({text: description}),
+        });
+        const result: Awaited<ReturnType<typeof parseQuickTask>> = await response.json();
         if (!result.draft) {
-          const message = result.error === "rate-limit"
-            ? "You’ve used your 20 AI requests today. Try again after midnight UTC or fill the form yourself."
-            : unavailable;
+          const message = aiFailureMessage(result.error);
           setFillStatus(message);
           toast.error(message);
           return;
