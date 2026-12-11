@@ -1,7 +1,8 @@
 import "server-only";
 
 import {z} from "zod";
-import {aiActionError, extractTask, generateProjectPlan} from "@/lib/ai";
+import {aiActionError, plannerActionError, extractTask, generateProjectPlan} from "@/lib/ai";
+import {plannerOptions, plannerEndDate, type PlannerOptions} from "@/lib/planner";
 import {allRows} from "@/lib/all-rows";
 import {client} from "@/lib/supabase";
 
@@ -27,16 +28,20 @@ async function countSuccess(db: Awaited<ReturnType<typeof client>>) {
   return data;
 }
 
-export async function planProject(goal: string) {
+export async function planProject(goal: string, options: PlannerOptions = {}) {
   try {
     const started = performance.now();
     const request = await prepareRequest(goal, 500);
     if (request.error) return {error: request.error} as const;
-    const plan = await generateProjectPlan(request.text, request.today, started);
+    const inputs = plannerOptions.safeParse(options);
+    if (!inputs.success) return {error: "invalid-input"} as const;
+    const end = plannerEndDate(request.text, request.today, inputs.data.deadline);
+    if (!end) return {error: "invalid-deadline"} as const;
+    const plan = await generateProjectPlan(request.text, request.today, started, inputs.data, end);
     if (!await countSuccess(request.db)) return {error: "daily-limit"} as const;
     return {plan} as const;
   } catch (error) {
-    return {error: aiActionError(error)} as const;
+    return {error: plannerActionError(error)} as const;
   }
 }
 

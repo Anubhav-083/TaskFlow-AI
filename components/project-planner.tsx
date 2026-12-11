@@ -5,15 +5,20 @@ import {toast} from "sonner";
 import {aiFailureMessage} from "@/lib/ai-messages";
 import {planProject} from "@/app/dashboard/quick-task";
 import {saveProject, saveTask} from "@/app/dashboard/actions";
+import type {PlannerOptions} from "@/lib/planner";
 import type {ProjectPlan} from "@/lib/ai";
 import {priorities} from "@/lib/tasks";
 import {Dialog} from "./ui/dialog";
 import {Button, Input, Select, Textarea} from "./ui/primitives";
 
-type Row = ProjectPlan["tasks"][number] & {key: number; included: boolean};
+type Row = Omit<ProjectPlan["tasks"][number], "dueDate"> & {dueDate: string | null; key: number; included: boolean};
 
 export function ProjectPlanner({close}: {close: () => void}) {
   const [goal, setGoal] = useState("");
+  const [topics, setTopics] = useState("");
+  const [level, setLevel] = useState<PlannerOptions["level"]>();
+  const [hours, setHours] = useState("");
+  const [deadline, setDeadline] = useState("");
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [rows, setRows] = useState<Row[]>([]);
@@ -34,7 +39,9 @@ export function ProjectPlanner({close}: {close: () => void}) {
     start(async () => {
       const failure = aiFailureMessage();
       try {
-        const result = await planProject(goal);
+        const result = await planProject(goal, {
+          topics: topics.trim() || undefined, level, hoursPerWeek: hours ? Number(hours) : undefined, deadline: deadline.trim() || undefined,
+        });
         if (!result.plan) {
           setMessage(aiFailureMessage(result.error));
           return;
@@ -91,6 +98,18 @@ export function ProjectPlanner({close}: {close: () => void}) {
     {rows.length === 0 && !projectId ? <form onSubmit={generate}>
       <label>Project goal<Textarea required maxLength={500} rows={3} value={goal} disabled={busy}
         onChange={event => setGoal(event.target.value)}/></label>
+      <label>Syllabus or topics (optional, paste your list)<Textarea rows={4} maxLength={1500} value={topics}
+        disabled={busy} aria-describedby="planner-topics-count" onChange={event => setTopics(event.target.value)}/></label>
+      <small id="planner-topics-count">{topics.length} / 1500 characters</small>
+      <label>Your level (optional)<Select value={level ?? ""} disabled={busy}
+        onChange={event => setLevel(event.target.value as PlannerOptions["level"] || undefined)}>
+        <option value="">Choose a level</option>
+        {["Beginner", "Intermediate", "Advanced"].map(value => <option key={value}>{value}</option>)}
+      </Select></label>
+      <label>Hours per week (optional)<Input type="number" min={1} max={80} step="any" value={hours}
+        disabled={busy} onChange={event => setHours(event.target.value)}/></label>
+      <label>Deadline or duration (optional)<Input value={deadline} maxLength={50} placeholder="e.g. 2 months"
+        disabled={busy} onChange={event => setDeadline(event.target.value)}/></label>
       <div className="dialog-actions"><Button type="submit" disabled={!goal.trim()} loading={busy}>Generate</Button></div>
     </form> : <form onSubmit={create}>
       <fieldset className="editor-fields plan-fields" disabled={busy || uncertain}>
