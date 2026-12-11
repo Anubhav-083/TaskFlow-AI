@@ -1,5 +1,7 @@
 # Taskly AI
 
+[![CI](https://github.com/Anubhav-083/TaskFlow-AI/actions/workflows/ci.yml/badge.svg)](https://github.com/Anubhav-083/TaskFlow-AI/actions/workflows/ci.yml)
+
 A personal project and task workspace built with Next.js App Router, TypeScript, Tailwind CSS, and Supabase. The public landing page illustrates the task workflow. Each authenticated dashboard reads the current user's projects and tasks from PostgreSQL.
 
 ## Local setup
@@ -34,12 +36,20 @@ Open [localhost:3000](http://localhost:3000). Restart the server after changing 
 
 ## Verification
 
+Run the same lint, typecheck, production build, and unit checks as CI:
+
 ```powershell
-npm test
-npm run typecheck
-npm run build
-npm start
+npm run ci
 ```
+
+To run browser tests against that build, set `E2E_EMAIL` and `E2E_PASSWORD` for a dedicated, confirmed test user in the ignored `.env.local`. Configure its Supabase URL and publishable key and apply the workspace migrations to the test database. The authenticated test creates a uniquely named project and removes it and its task after the assertions. The 390px mobile preview test can also run locally without an account.
+
+```powershell
+npx playwright install --only-shell chromium
+npm run test:e2e
+```
+
+Playwright starts the production server on port 3210. In GitHub **Settings > Secrets and variables > Actions**, add repository secrets `E2E_EMAIL`, `E2E_PASSWORD`, `NEXT_PUBLIC_SUPABASE_URL`, and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. CI reports a skip when test credentials are unavailable, including on fork pull requests.
 
 With a configured project, sign up, confirm your email, create a project and task, change its status, and refresh to check persistence and summary counts. Log out and revisit the dashboard to check the login redirect. Sign in as another user to verify the new account begins with an empty workspace.
 
