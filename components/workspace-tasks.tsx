@@ -132,7 +132,7 @@ export function WorkspaceTasks({
             {projects.length ? "Add a task to start tracking work." : "Create a project first, then add your tasks."}
           </EmptyState>
         : layout === "board"
-          ? <TaskBoard rows={filtered} today={today} edit={task => setEditor({kind: "task", task})}
+          ? <TaskBoard rows={filtered} today={today} setEditor={setEditor}
             change={(task, next) => changeStatus(task.id, next)}/>
           : phone
             ? <WorkspaceTaskCards {...rowProps} setSort={key => update({sort: key, dir: "asc"})}/>

@@ -18,7 +18,7 @@ export function ValidatedForm({children,...props}:ComponentProps<"form">) {
   function update(el:Control) {setErrors(previous=>({...previous,[el.name]:problem(el)}))}
   return <Fields.Provider value={{prefix,errors}}><form {...props} noValidate
     onBlur={event=>{if(isControl(event.target)&&event.target.name)update(event.target)}}
-    onChange={event=>{if(isControl(event.target)&&errors[event.target.name])update(event.target)}}
+    onInput={event=>{if(isControl(event.target)&&errors[event.target.name])update(event.target)}}
     onSubmitCapture={event=>{
       const issues:Record<string,string>={};
       let first:Control|undefined;

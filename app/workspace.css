@@ -11,7 +11,21 @@
 .editor-fields{display:grid;gap:14px;min-width:0;border:0;padding:0}.editor-fields[hidden]{display:none}.delete-link{color:var(--ui-red-ink);margin-right:auto;font-weight:600}.btn.danger{background:#ac2837}.delete-message{overflow-wrap:anywhere}.dialog-actions{flex-wrap:wrap}
 .overdue h3,.late{color:var(--ui-red-ink)}.next-date{display:block;color:var(--soft);font-size:13px}.next-date{margin-top:6px}.next-date.late,.overdue time{color:var(--ui-red-ink)}.row-title{font-weight:650;text-align:left;overflow-wrap:anywhere}.row-title:hover{color:var(--accent);text-decoration:underline}.complete-task{display:grid;place-items:center;border:1px solid #9293aa;border-radius:7px;min-height:32px}.complete-task svg{opacity:.45}.complete-task:hover,.complete-task:focus-visible{background:#efedfb;color:var(--accent)}
 /* Overview hierarchy and task controls */
-.work-main{padding-top:24px}.completion-hit{display:grid;place-items:center;width:44px;height:44px;cursor:pointer}.completion-hit input{appearance:auto;min-height:0;width:19px;height:19px;padding:0;margin:0;cursor:pointer;accent-color:var(--accent)}.relative-date{position:relative;display:inline-block}.date-detail{display:none;position:absolute;z-index:3;right:0;bottom:100%;width:max-content;max-width:72vw;background:#272640;color:white;padding:5px 8px;border-radius:5px;font-size:12px;font-weight:500}.relative-date:focus-visible .date-detail,.relative-date:hover .date-detail{display:block}.completed-mark{display:inline-block;vertical-align:middle;margin-right:5px;color:#267354}
+.work-main{padding-top:24px}.completion-hit{display:grid;place-items:center;width:44px;height:44px;cursor:pointer}.completion-hit input{appearance:auto;min-height:0;width:19px;height:19px;padding:0;margin:0;cursor:pointer;accent-color:var(--accent)}
+.relative-date { overflow-wrap:anywhere; }
+.date-detail {
+  display:none;
+  margin-inline-start:4px;
+  padding:1px 5px;
+  border-radius:5px;
+  background:#272640;
+  color:white;
+  font-size:12px;
+  font-weight:500;
+  box-decoration-break:clone;
+}
+.relative-date:is(:hover,:focus-visible) .date-detail { display:inline; }
+.completed-mark{display:inline-block;vertical-align:middle;margin-right:5px;color:#267354}
 @media(max-width:700px){.work-main{padding-top:14px}.page-head .btn{min-height:44px}}
 
 .field-error{display:block;color:var(--ui-red-ink);font-size:.85rem;font-weight:550;line-height:1.4;margin-top:.25rem}
@@ -40,7 +54,9 @@
 
 
 .clip-title { display:block; min-width:0; max-width:100%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
-.clip-title:focus-visible { white-space:normal; overflow-wrap:anywhere; }
+.task-workspace .clip-title, .kanban-task .clip-title, .project-card .clip-title,
+.overview-project .clip-title, .attention-task .clip-title, .clip-title:focus-visible {
+  overflow:visible; white-space:normal; overflow-wrap:anywhere; }
 .page-head > div { min-width:0; max-width:100%; }
 .theme-control { display:grid; gap:4px; margin-block:10px; color:var(--ui-text); }
 [cmdk-list] { max-height:min(55dvh,360px); overflow:auto; margin-top:8px; }
@@ -388,10 +404,15 @@ body:has(.mobile-menu-panel[open]) { overflow:hidden; }
 
 .overview-project-list {
   display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));
+  grid-template-columns:minmax(0,1fr);
   gap:12px;
 }
+.overview-projects { container-type:inline-size; }
+@container (min-width:340px) {
+  .overview-project-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
 .overview-project {
+  grid-template-columns:minmax(0,1fr);
   position:relative;
   display:grid;
   justify-items:center;
@@ -413,6 +434,8 @@ body:has(.mobile-menu-panel[open]) { overflow:hidden; }
   color:var(--ui-muted);
   font-size:.9rem;
 }
+.overview-project-caption { text-align:center; }
+.overview-project > *, .overview-project-caption > *, .kanban-task > *, .task-card-head > * { min-width:0; }
 .overview-project-caption a { color:var(--ui-text); font-weight:600; }
 .overview-project-caption a:hover { text-decoration:underline; }
 .overview-project .next-date { margin:0; text-align:center; }
@@ -514,7 +537,6 @@ body:has(.mobile-menu-panel[open]) { overflow:hidden; }
 .project-card > .progress-track { margin-top:5px; }
 .project-card-footer { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 10px; }
 .project-card-footer .next-date,.project-summary .next-date { margin:0; }
-.project-card-footer .date-detail,.project-summary .date-detail { left:0; right:auto; }
 .project-manage { display:inline-flex; align-items:center; min-height:44px; color:var(--ui-accent); font-size:.875rem; font-weight:650; }
 
 .project-create-tile {
@@ -545,7 +567,12 @@ body:has(.mobile-menu-panel[open]) { overflow:hidden; }
   color:var(--ui-text);
   text-align:left;
 }
-.project-ai-tile:disabled { cursor:default; opacity:1; }
+.project-ai-tile:hover { border-color:var(--accent); cursor:pointer; }
+.plan-fields .plan-task { border:1px solid var(--ui-line); border-radius:12px; padding:12px; }
+.plan-task legend { padding:0 4px; font-weight:600; }
+.plan-task .plan-include { display:flex; align-items:center; gap:8px; }
+.plan-include input[type=checkbox] { width:1rem; height:1rem; min-height:0; accent-color:var(--accent); }
+.plan-task .field-grid > label,.plan-task .ui-field { min-width:0; }
 .project-ai-title { display:flex; flex-wrap:wrap; align-items:center; gap:7px; font-family:var(--font-space-grotesk,"Segoe UI"),sans-serif; }
 .project-ai-copy { font-size:.9rem; }
 
@@ -664,7 +691,9 @@ body:has(.mobile-menu-panel[open]) { overflow:hidden; }
 .kanban-column h3 { margin-bottom:11px; }
 .kanban-count,.kanban-column > p { color:var(--ui-muted); font-size:.85rem; }
 .kanban-task {
+  box-sizing:border-box;
   display:grid;
+  grid-template-columns:minmax(0,1fr);
   gap:9px;
   min-width:0;
   padding:clamp(8px,1.1vw,14px);
@@ -675,10 +704,14 @@ body:has(.mobile-menu-panel[open]) { overflow:hidden; }
 }
 .kanban-task + .kanban-task { margin-top:10px; }
 .kanban-task.is-dragging { opacity:.45; }
-.kanban-task-heading .row-title { min-width:0; }
+.kanban-task-heading { align-items:flex-start; }
+.kanban-task-heading .row-title { min-width:0; flex:1; }
+.kanban-task-heading .action-options { flex:none; margin:0; }
+.kanban-task-heading .action-options summary { width:32px; height:32px; }
+.task-due,.next-date { min-width:0; max-width:100%; overflow-wrap:anywhere; }
 .kanban-task-meta { display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:.83rem; }
-.kanban-task .ui-field { min-height:38px; font-size:.83rem; }
-.drag-grip { display:grid; place-items:center; flex-shrink:0; width:32px; height:32px; border-radius:var(--ui-r-pill); color:var(--ui-muted); cursor:grab; touch-action:none; }
+.kanban-task .ui-field { width:100%; max-width:100%; min-width:0; min-height:38px; font-size:.83rem; }
+.drag-grip { display:grid; place-items:center; flex:none; width:32px; height:32px; border-radius:var(--ui-r-pill); color:var(--ui-muted); cursor:grab; touch-action:none; }
 .drag-grip:hover { background:var(--ui-soft); color:var(--ui-text); }
 .kanban-drag-overlay { pointer-events:none; }
 .kanban-task-overlay { border-color:var(--ui-focus); background:var(--ui-surface-raised); box-shadow:var(--ui-shadow-dialog); backdrop-filter:var(--ui-blur); }
@@ -708,7 +741,6 @@ body:has(.mobile-menu-panel[open]) { overflow:hidden; }
 }
 @media (max-width:450px) {
   .task-card-meta { display:grid; justify-items:start; }
-  .task-card-meta .date-detail,.kanban-task-meta .date-detail { left:0; right:auto; }
 }
 
 /* Landing and public preview */
@@ -924,3 +956,21 @@ body:has(.landing-page)::before {
 .sample-task { width:100%; padding:12px; display:grid; gap:5px; border:1px solid var(--ui-line); border-radius:10px; background:var(--ui-overview-row); }
 .sample-task strong { color:var(--ui-text); }
 .sample-task div { display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:.78rem; }
+.quick-add{display:grid;justify-items:start;gap:8px;min-width:0}.quick-add label{width:100%}
+.item-description {
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+  overflow:hidden;
+  overflow-wrap:anywhere;
+  white-space:pre-line;
+  min-width:0;
+  max-width:100%;
+  color:var(--ui-muted);
+  font-size:.875rem;
+  font-weight:400;
+}
+.item-description:is(:hover,:focus) {
+  display:block;
+  overflow:visible;
+}

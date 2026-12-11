@@ -1,3 +1,4 @@
+import {ItemDescription} from "./item-description";
 import {PriorityBadge, StatusBadge} from "@/components/ui/primitives";
 import type {SortKey} from "@/lib/task-presentation";
 import {TaskCheckbox, TaskDeadline, TaskRowOptions, type TaskRowsProps} from "./workspace-shared";
@@ -31,7 +32,8 @@ export function WorkspaceTaskTable({rows, names, today, sortKey, descending, tog
       {rows.map(task => <tr key={task.id}>
         <td className="table-check"><label className="completion-hit"><TaskCheckbox task={task} changeStatus={changeStatus}/></label></td>
         <td className="table-title"><button type="button" className="row-title clip-title" title={task.title}
-          onClick={() => setEditor({kind: "task", task})}>{task.title}</button></td>
+          onClick={() => setEditor({kind: "task", task})}>{task.title}</button>
+          <ItemDescription text={task.description}/></td>
         <td className="table-project"><span className="clip-title" title={names.get(task.project_id)}>
           {names.get(task.project_id)}
         </span></td>
